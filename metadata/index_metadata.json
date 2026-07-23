@@ -1,0 +1,7 @@
+{
+    "file_name": "java.pdf",
+    "file_hash": "af0680104fc3271d70967a06bc5a12c0e7aa1cde97571c21a6d1afadfefd0e11",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "chunk_count": 2632,
+    "indexed_at": "2026-07-23T03:27:10.561578"
+}
