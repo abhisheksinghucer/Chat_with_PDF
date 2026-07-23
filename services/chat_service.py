@@ -2,15 +2,25 @@ import os
 
 from loaders.pdf_loader import load_pdf
 from chunking.text_splitter import split_documents
+
 from vectorstore.chroma_store import (
     create_vector_store,
     load_vector_store
 )
-from retrieval.retriever import retrieve_documents
+
 from prompts.rag_prompt import rag_prompt
-from chains.rag_chain import llm, parser
+
+from chains.rag_chain import (
+    llm,
+    parser
+)
+
+from chains.query_chain import query_chain
+
+from retrieval.multi_query import retrieve_multi_query
 
 from utils.hash_utils import calculate_file_hash
+
 from utils.metadata_utils import (
     load_metadata,
     save_metadata,
@@ -22,16 +32,19 @@ DB_PATH = "db"
 PDF_FOLDER = "data"
 
 
-# ----------------------------------------
+# -------------------------------------------------
 # Initialize / Update Vector Store
-# ----------------------------------------
+# -------------------------------------------------
 
 def initialize_vector_store():
 
     if os.path.exists(DB_PATH):
+
         print("✅ Loading existing Chroma DB...")
         vector_store = load_vector_store()
+
     else:
+
         print("🆕 Creating new Chroma DB...")
         vector_store = None
 
@@ -49,23 +62,22 @@ def initialize_vector_store():
 
         current_hash = calculate_file_hash(pdf_path)
 
-        existing_metadata = get_metadata_by_filename(pdf)
+        existing = get_metadata_by_filename(pdf)
 
-        # Skip unchanged PDFs
+        # Already indexed
         if (
-            existing_metadata is not None
-            and existing_metadata["file_hash"] == current_hash
+            existing is not None
+            and existing["file_hash"] == current_hash
         ):
-            print(f"✅ Skipping {pdf} (Already Indexed)")
+            print(f"✅ Skipping {pdf}")
             continue
 
-        print(f"\n📄 Indexing {pdf}...")
+        print(f"\n📄 Indexing {pdf}")
 
         documents = load_pdf(pdf_path)
 
         chunks = split_documents(documents)
 
-        # Add metadata to every chunk
         for index, chunk in enumerate(chunks):
 
             chunk.metadata["source"] = pdf
@@ -79,14 +91,12 @@ def initialize_vector_store():
 
             vector_store.add_documents(chunks)
 
-        # Remove old metadata if present
         metadata = [
-            document
-            for document in metadata
-            if document["file_name"] != pdf
+            item
+            for item in metadata
+            if item["file_name"] != pdf
         ]
 
-        # Save new metadata
         metadata.append(
             create_metadata(
                 file_name=pdf,
@@ -100,41 +110,62 @@ def initialize_vector_store():
 
         print(f"✅ Indexed {len(chunks)} chunks")
 
-    if vector_store:
-        print(f"\n📦 Total vectors : {vector_store._collection.count()}")
+    print(
+        f"\n📦 Total Vectors : {vector_store._collection.count()}"
+    )
 
     return vector_store
 
 
-# ----------------------------------------
+# -------------------------------------------------
 # Initialize Once
-# ----------------------------------------
+# -------------------------------------------------
 
 vector_store = initialize_vector_store()
 
 chain = rag_prompt | llm | parser
 
 
-# ----------------------------------------
+# -------------------------------------------------
 # Chat
-# ----------------------------------------
+# -------------------------------------------------
 
 def chat(question, source=None):
 
-    results = retrieve_documents(
-        vector_store=vector_store,
-        query=question,
-        source=source
+    # ----------------------------------------
+    # Query Expansion
+    # ----------------------------------------
+
+    expanded_query = query_chain.invoke(
+        {
+            "question": question
+        }
     )
 
-    print(f"\nRetrieved Docs : {len(results)}")
+    print("\nExpanded Query")
+    print(expanded_query)
+
+    # ----------------------------------------
+    # Multi Query Retrieval
+    # ----------------------------------------
+
+    results = retrieve_multi_query(
+        vector_store=vector_store,
+        question=expanded_query,
+        source=source,
+        per_query_k=5,
+        final_k=5
+    )
+
+    print(f"\nRetrieved Documents : {len(results)}")
 
     if not results:
-        return "❌ No relevant documents found."
 
-    # -----------------------------
-    # Best Similarity Score
-    # -----------------------------
+        return "❌ No relevant information found."
+
+    # ----------------------------------------
+    # Confidence
+    # ----------------------------------------
 
     best_score = results[0][1]
 
@@ -142,28 +173,18 @@ def chat(question, source=None):
 
     print(f"Confidence : {confidence}%")
 
-    # -----------------------------
-    # Threshold
-    # -----------------------------
-
-    if best_score < 0.40:
-        return (
-            "❌ I couldn't find relevant information "
-            "inside the indexed PDFs."
-        )
-
-    # -----------------------------
-    # Context
-    # -----------------------------
+    # ----------------------------------------
+    # Build Context
+    # ----------------------------------------
 
     context = "\n\n".join(
-        doc.page_content
-        for doc, score in results
+        document.page_content
+        for document, score in results
     )
 
-    # -----------------------------
-    # LLM
-    # -----------------------------
+    # ----------------------------------------
+    # Ask Gemini
+    # ----------------------------------------
 
     answer = chain.invoke(
         {
@@ -172,42 +193,30 @@ def chat(question, source=None):
         }
     )
 
-    # -----------------------------
+    # ----------------------------------------
     # Sources
-    # -----------------------------
+    # ----------------------------------------
 
-    sources = set()
-
-    for doc, score in results:
-
-        file_name = doc.metadata.get("source", "Unknown")
-
-        page = doc.metadata.get("page", "Unknown")
-
-        sources.add(
-            f"{file_name} (Page {page})"
-        )
-
-    source_text = "\n".join(sorted(sources))
-
-    # -----------------------------
-    # Response
-    # -----------------------------
+    sources = sorted({
+        f"{document.metadata.get('source')} "
+        f"(Page {document.metadata.get('page', '?')})"
+        for document, score in results
+    })
 
     return f"""
 🤖 Answer
 
 {answer}
 
----------------------------------------
+----------------------------------------
 
 📊 Confidence
 
 {confidence:.2f}%
 
----------------------------------------
+----------------------------------------
 
 📚 Sources
 
-{source_text}
+{chr(10).join(sources)}
 """
