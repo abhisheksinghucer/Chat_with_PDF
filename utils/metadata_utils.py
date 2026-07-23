@@ -16,11 +16,13 @@ def save_metadata(metadata):
 def load_metadata():
 
     if not os.path.exists(METADATA_FILE):
-        return None
+        return []
 
-    with open(METADATA_FILE, "r") as file:
-        return json.load(file)
-
+    try:
+        with open(METADATA_FILE, "r") as file:
+            return json.load(file)
+    except json.JSONDecodeError:
+        return []
 
 def create_metadata(
     file_name,
@@ -36,3 +38,14 @@ def create_metadata(
         "chunk_count": chunk_count,
         "indexed_at": datetime.now().isoformat()
     }
+
+def get_metadata_by_filename(file_name):
+
+    metadata = load_metadata()
+
+    for document in metadata:
+
+        if document["file_name"] == file_name:
+            return document
+
+    return None

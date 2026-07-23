@@ -1,7 +1,44 @@
-{
-    "file_name": "java.pdf",
-    "file_hash": "af0680104fc3271d70967a06bc5a12c0e7aa1cde97571c21a6d1afadfefd0e11",
-    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-    "chunk_count": 2632,
-    "indexed_at": "2026-07-23T03:27:10.561578"
-}
+[
+    {
+        "file_name": "AWS.pdf",
+        "file_hash": "089ede6d50096121a25af83c31c4fa16c6f70ec255b75ba91e4235f5343dac4c",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 1394,
+        "indexed_at": "2026-07-23T22:40:35.341279"
+    },
+    {
+        "file_name": "Docker.pdf",
+        "file_hash": "76fd5ed9353e56c2e9106bce28bc4c2b312a10b4276cacb1b00b02503966798d",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 121,
+        "indexed_at": "2026-07-23T22:40:40.892867"
+    },
+    {
+        "file_name": "java.pdf",
+        "file_hash": "af0680104fc3271d70967a06bc5a12c0e7aa1cde97571c21a6d1afadfefd0e11",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 2632,
+        "indexed_at": "2026-07-23T22:42:55.730032"
+    },
+    {
+        "file_name": "react.pdf",
+        "file_hash": "1c1b04137e8f7e78ced91b4c3132af3f0c0825503f97c2574079c1ac36eeecdd",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 250,
+        "indexed_at": "2026-07-23T22:43:06.447968"
+    },
+    {
+        "file_name": "spring_boot.pdf",
+        "file_hash": "86e15c627f195926053627cf2aeab0858e1d1eb80a7d9b29e7f39eebe47b9680",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 553,
+        "indexed_at": "2026-07-23T22:43:38.723641"
+    },
+    {
+        "file_name": "System design.pdf",
+        "file_hash": "153088c74bbcbb2701c4c325d69576ca3143541433c7218920385873f0ed9ef2",
+        "embedding_model": "bge-small-en-v1.5",
+        "chunk_count": 451,
+        "indexed_at": "2026-07-23T22:43:54.864279"
+    }
+]

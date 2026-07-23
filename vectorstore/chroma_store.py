@@ -16,3 +16,17 @@ def create_vector_store(chunks):
         embedding=embeddings,
         persist_directory=DB_PATH
     )
+
+def add_documents(vector_store, chunks):
+
+    vector_store.add_documents(chunks)
+
+    return vector_store
+
+def delete_document(vector_store, file_name):
+
+    vector_store.delete(
+        where={
+            "source": file_name
+        }
+    )
